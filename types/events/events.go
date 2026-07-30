@@ -8,10 +8,12 @@
 package events
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
 
+	"go.mau.fi/util/jsontime"
 	waBinary "go.mau.fi/whatsmeow/binary"
 	armadillo "go.mau.fi/whatsmeow/proto"
 	"go.mau.fi/whatsmeow/proto/instamadilloTransportPayload"
@@ -614,6 +616,38 @@ type NewsletterLeave struct {
 type NewsletterMuteChange struct {
 	ID   types.JID                 `json:"id"`
 	Mute types.NewsletterMuteState `json:"mute"`
+}
+
+// MexNotificationData carries the mex-notification envelope metadata that arrives alongside an
+// xwa2_notify_* payload. Kept as a distinct type (rather than inlined) so a future mex-backed event can
+// embed it without reshaping this one.
+//
+// NOTE: this is OUR envelope type, shaped to sit where upstream puts one — it is not a byte-for-byte port,
+// because upstream's definition was not available to copy at the time of writing. If we later rebase onto
+// an upstream that defines its own, reconcile the two rather than keeping both.
+type MexNotificationData struct {
+	// Raw is the undecoded `data` object for the notification, retained for diagnostics when a payload
+	// carries fields we do not yet model. Never populated from JSON — set by the dispatcher if needed.
+	Raw json.RawMessage
+}
+
+// NotifyAccountReachoutTimelock is emitted when WhatsApp pushes a change to the account's reach-out
+// timelock — the "you cannot message new contacts" restriction that surfaces to senders as
+// `server returned error 463`. It arrives as a mex notification under
+// `xwa2_notify_account_reachout_timelock`, and fires on activation, on change, and on lift
+// (IsActive=false), so the false state is as meaningful as the true one.
+//
+// TimeEnforcementEnds is jsontime.UnixString because the wire carries the unix-seconds value as a
+// QUOTED STRING ("1784477333"), not a number — confirmed against a captured production payload in
+// devlikeapro/waha#2166.
+type NotifyAccountReachoutTimelock struct {
+	// EnforcementType is WhatsApp's raw class for the restriction, e.g. "RESTRICT_ALL_COMPANIONS".
+	// Treated as an open string, not an enum: the wire is not constrained to any published value set.
+	EnforcementType     string              `json:"enforcement_type"`
+	IsActive            bool                `json:"is_active"`
+	TimeEnforcementEnds jsontime.UnixString `json:"time_enforcement_ends"`
+
+	Mex MexNotificationData `json:"-"`
 }
 
 type NewsletterLiveUpdate struct {

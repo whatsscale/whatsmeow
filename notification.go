@@ -381,6 +381,9 @@ type newsletterEvent struct {
 	Join       *events.NewsletterJoin       `json:"xwa2_notify_newsletter_on_join"`
 	Leave      *events.NewsletterLeave      `json:"xwa2_notify_newsletter_on_leave"`
 	MuteChange *events.NewsletterMuteChange `json:"xwa2_notify_newsletter_on_mute_change"`
+	// Not a newsletter event — mex notifications share this one envelope, so the account-level
+	// reach-out timelock push rides the same wrapper. See events.NotifyAccountReachoutTimelock.
+	ReachoutTimelock *events.NotifyAccountReachoutTimelock `json:"xwa2_notify_account_reachout_timelock"`
 	// _on_admin_metadata_update -> id, thread_metadata, messages
 	// _on_metadata_update
 	// _on_state_change -> id, is_requestor, state
@@ -407,6 +410,8 @@ func (cli *Client) handleMexNotification(ctx context.Context, node *waBinary.Nod
 			cli.dispatchEvent(wrapper.Data.Leave)
 		} else if wrapper.Data.MuteChange != nil {
 			cli.dispatchEvent(wrapper.Data.MuteChange)
+		} else if wrapper.Data.ReachoutTimelock != nil {
+			cli.dispatchEvent(wrapper.Data.ReachoutTimelock)
 		}
 	}
 }
