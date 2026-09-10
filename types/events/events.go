@@ -659,7 +659,7 @@ type NewsletterLiveUpdate struct {
 
 type NotifyAccountReachoutTimelock struct {
 	Mex                 MexNotificationData `json:"-"`
-	EnforcementType     string              `json:"enforcement_type,omitempty"`
-	IsActive            bool                `json:"is_active,omitempty"`
-	TimeEnforcementEnds jsontime.UnixString `json:"time_enforcement_ends,omitzero"`
+	EnforcementType     string              `json:"enforcement_type"`
+	IsActive            bool                `json:"is_active"`
+	TimeEnforcementEnds jsontime.UnixString `json:"time_enforcement_ends"`
 }
